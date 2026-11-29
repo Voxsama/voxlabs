@@ -1,0 +1,331 @@
+/* Premium landing page styles — ported from the reference Vite site.
+   Route-scoped: imported only by app/page.tsx. Every custom class carries an
+   `lp-` prefix so nothing collides with the app's own .card/.chip/.btn*.
+   Tailwind comes from app/globals.css; fonts from npm imports in the page. */
+
+@theme {
+  --font-sans: "Inter Variable", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Instrument Serif", ui-serif, Georgia, serif;
+
+  --color-white: #ffffff;
+
+  /* Stone scale (Tailwind's stone palette) — the Vite site uses stone-* for
+     every surface / text token; these don't exist in the app's neutral-only
+     theme, so they must be added here (route-scoped to the landing page). */
+  --color-stone-50: #fafaf9;
+  --color-stone-100: #f5f5f4;
+  --color-stone-200: #e7e5e4;
+  --color-stone-300: #d6d3d1;
+  --color-stone-400: #a8a29e;
+  --color-stone-500: #78716c;
+  --color-stone-600: #57534e;
+  --color-stone-700: #44403c;
+  --color-stone-800: #292524;
+  --color-stone-900: #1c1917;
+  --color-stone-950: #0c0a09;
+
+  --color-flame-100: #fff1df;
+  --color-flame-200: #ffe7c9;
+  --color-flame-300: #ffd0a0;
+  --color-flame-400: #ffb06b;
+  --color-flame-500: #ff9040;
+  --color-flame-600: #f0730f;
+  --color-flame-700: #c75a0a;
+
+  --animate-marquee: marquee 46s linear infinite;
+  --animate-float: float 7s ease-in-out infinite;
+  --animate-drift: drift 18s ease-in-out infinite alternate;
+  --animate-ring: ring 5.5s cubic-bezier(0.2, 0.6, 0.4, 1) infinite;
+  --animate-blink: blink 1.15s step-end infinite;
+  --animate-shimmer: shimmer 2.6s linear infinite;
+
+  /* Page root background (dark surface the landing fills the main area with). */
+  --lp-bg: #0C0A09;
+}
+
+@keyframes marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+@keyframes float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-12px);
+  }
+}
+@keyframes drift {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(56px, -40px, 0) scale(1.15);
+  }
+  100% {
+    transform: translate3d(-32px, 26px, 0) scale(0.94);
+  }
+}
+@keyframes ring {
+  0% {
+    transform: scale(0.32);
+    opacity: 0.5;
+  }
+  100% {
+    transform: scale(1.65);
+    opacity: 0;
+  }
+}
+@keyframes blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0;
+  }
+}
+@keyframes shimmer {
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes eq {
+  from {
+    transform: scaleY(0.22);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+@keyframes playhead {
+  from {
+    left: 0%;
+  }
+  to {
+    left: calc(100% - 2px);
+  }
+}
+
+/* ---------- text & surfaces ---------- */
+
+.lp-text-flame-gradient {
+  background-image: linear-gradient(95deg, #ffe7c9 0%, #ffb06b 45%, #ff8a3d 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.lp-glass {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+.lp-bg-grid {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+  background-size: 56px 56px;
+}
+
+.lp-mask-fade-x {
+  -webkit-mask-image: linear-gradient(to right, transparent, black 14%, black 86%, transparent);
+  mask-image: linear-gradient(to right, transparent, black 14%, black 86%, transparent);
+}
+
+.lp-noise {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+.lp-spotlight {
+  background: radial-gradient(620px circle at var(--mx, 50%) var(--my, 26%), rgba(255, 154, 66, 0.075), transparent 65%);
+}
+
+/* ---------- buttons ---------- */
+
+.lp-btn-primary {
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 9999px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: #2a1503;
+  background: linear-gradient(180deg, #ffc48d 0%, #ff9440 52%, #f0730f 100%);
+  box-shadow:
+    0 14px 36px -12px rgba(255, 138, 61, 0.65),
+    inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  transition:
+    transform 0.18s ease,
+    box-shadow 0.3s ease,
+    filter 0.2s ease;
+}
+.lp-btn-primary:hover {
+  filter: brightness(1.07);
+  box-shadow:
+    0 18px 44px -12px rgba(255, 138, 61, 0.8),
+    inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+.lp-btn-primary:active {
+  transform: scale(0.97);
+}
+.lp-btn-primary::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 42%, rgba(255, 255, 255, 0.55) 50%, transparent 58%);
+  transform: translateX(-130%);
+  transition: transform 0.7s ease;
+  pointer-events: none;
+}
+.lp-btn-primary:hover::after {
+  transform: translateX(130%);
+}
+
+.lp-btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.04);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  font-weight: 500;
+  color: #d6d3d1;
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease,
+    transform 0.18s ease;
+}
+.lp-btn-ghost:hover {
+  background: rgba(255, 255, 255, 0.09);
+  border-color: rgba(255, 255, 255, 0.2);
+  color: #fff;
+}
+.lp-btn-ghost:active {
+  transform: scale(0.97);
+}
+
+/* ---------- chips, cards, tiles ---------- */
+
+.lp-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: rgba(255, 255, 255, 0.04);
+  padding: 0.3rem 0.75rem;
+  font-size: 0.75rem;
+  color: #d6d3d1;
+  white-space: nowrap;
+}
+
+.lp-icon-tile {
+  display: grid;
+  place-items: center;
+  height: 2.6rem;
+  width: 2.6rem;
+  border-radius: 0.85rem;
+  border: 1px solid rgba(255, 176, 107, 0.22);
+  background: linear-gradient(150deg, rgba(255, 176, 107, 0.16), rgba(240, 115, 15, 0.05));
+  color: #ffc48d;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  transition:
+    transform 0.3s ease,
+    box-shadow 0.3s ease;
+}
+.group:hover .lp-icon-tile {
+  transform: translateY(-2px) scale(1.05);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 8px 24px -8px rgba(255, 138, 61, 0.5);
+}
+
+.lp-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1.25rem;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0.012));
+  transition:
+    transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.35s ease,
+    background 0.35s ease;
+}
+.lp-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(460px circle at 50% -12%, rgba(255, 144, 64, 0.13), transparent 65%);
+  opacity: 0;
+  transition: opacity 0.45s ease;
+  pointer-events: none;
+}
+.lp-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(255, 176, 107, 0.32);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.02));
+}
+.lp-card:hover::before {
+  opacity: 1;
+}
+
+/* ---------- editor mock: waveform ---------- */
+
+.lp-wave-bar {
+  width: 3px;
+  flex: none;
+  border-radius: 9999px;
+  background: linear-gradient(to top, rgba(255, 144, 64, 0.22), rgba(255, 190, 130, 0.9));
+  transform-origin: center;
+  animation: eq var(--dur, 1s) ease-in-out var(--del, 0s) infinite alternate;
+  animation-play-state: paused;
+}
+.lp-waveform.playing .lp-wave-bar {
+  animation-play-state: running;
+}
+.lp-waveform.playing .lp-wave-bar:nth-child(9n) {
+  background: linear-gradient(to top, rgba(255, 255, 255, 0.35), #fff);
+}
+
+.lp-playhead {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  left: 0;
+  width: 2px;
+  border-radius: 9999px;
+  background: #ffd0a0;
+  box-shadow: 0 0 14px rgba(255, 176, 107, 0.9);
+  animation: playhead 32s linear infinite;
+  animation-play-state: paused;
+}
+.lp-waveform.playing .lp-playhead {
+  animation-play-state: running;
+}
+
+/* render progress shimmer */
+.lp-render-fill {
+  position: relative;
+  overflow: hidden;
+}
+.lp-render-fill::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 45%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.45), transparent);
+  animation: shimmer 2.6s linear infinite;
+}
