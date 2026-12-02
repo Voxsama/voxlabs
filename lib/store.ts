@@ -171,6 +171,8 @@ export function updateProject(id: string, input: Partial<Project>): Project {
   vals.push(now(), id);
   db.transaction(() => {
     db.prepare(`UPDATE projects SET ${sets.join(", ")} WHERE id = ?`).run(...vals);
+    // Moving into a brand-new label registers the folder so it shows up on its own.
+    if (patch.folder) ensureFolder(patch.folder);
     // Chapters named after the project code follow a rename (exo-p59-s1 → exo-p60-s1).
     if (patch.name && patch.name !== cur.name) {
       const set = db.prepare("UPDATE chapters SET name = ?, updated_at = ? WHERE id = ?");
@@ -192,6 +194,50 @@ export function renameCode(name: string, oldCode: string, newCode: string): stri
 
 export function touchProject(id: string) {
   db.prepare("UPDATE projects SET updated_at = ? WHERE id = ?").run(now(), id);
+}
+
+// ---------------------------------------------------------------- folders
+
+/**
+ * Folders are first-class: a folder exists in the `folders` table even while no
+ * project uses it, and moving a project into a brand-new label registers it.
+ * Names are case-insensitive everywhere.
+ */
+export function ensureFolder(name: string): void {
+  const n = name.trim();
+  if (!n) return;
+  const hit = db.prepare("SELECT 1 AS x FROM folders WHERE lower(name) = lower(?)").get(n) as { x: number } | undefined;
+  if (!hit) db.prepare("INSERT INTO folders (name, created_at) VALUES (?, ?)").run(n, now());
+}
+
+export function listFolders(): string[] {
+  // Registered folders plus any label still in use by projects (backfill legacy data).
+  return db
+    .prepare(
+      `SELECT name FROM (
+         SELECT name FROM folders
+         UNION
+         SELECT DISTINCT folder FROM projects WHERE folder <> '' AND folder IS NOT NULL
+       ) ORDER BY lower(name), name`,
+    )
+    .all()
+    .map((r) => (r as { name: string }).name);
+}
+
+export function createFolder(name: string): string {
+  const n = name.trim();
+  if (!n) throw badRequest("Enter a folder name");
+  const hit = db.prepare("SELECT 1 AS x FROM folders WHERE lower(name) = lower(?)").get(n) as { x: number } | undefined;
+  if (hit) throw badRequest(`Folder "${n}" already exists`);
+  db.prepare("INSERT INTO folders (name, created_at) VALUES (?, ?)").run(n, now());
+  return n;
+}
+
+export function deleteFolder(name: string): void {
+  const n = name.trim();
+  const inUse = db.prepare("SELECT COUNT(*) AS c FROM projects WHERE lower(folder) = lower(?)").get(n) as { c: number };
+  if (inUse.c > 0) throw badRequest(`Folder "${n}" still contains ${inUse.c} project${inUse.c > 1 ? "s" : ""}. Move them out first.`);
+  db.prepare("DELETE FROM folders WHERE lower(name) = lower(?)").run(n);
 }
 
 /** Soft archive: the project and all its audio stay, it just leaves the live list. */

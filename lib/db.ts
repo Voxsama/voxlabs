@@ -90,6 +90,10 @@ CREATE TABLE IF NOT EXISTS usage_project (
   characters INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY (project_id, day)
 );
+CREATE TABLE IF NOT EXISTS folders (
+  name TEXT NOT NULL PRIMARY KEY,
+  created_at TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS templates (
   id TEXT PRIMARY KEY,
   category TEXT NOT NULL DEFAULT '',
