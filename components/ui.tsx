@@ -1,5 +1,6 @@
 "use client";
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
+import { createRoot } from "react-dom/client";
 import { X } from "lucide-react";
 
 export function Modal({ title, onClose, children, wide }: { title: string; onClose: () => void; children: React.ReactNode; wide?: boolean }) {
@@ -32,5 +33,178 @@ export function Field({ label, children }: { label: string; children: React.Reac
       <span className="label">{label}</span>
       {children}
     </label>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Imperative in-app dialogs: themed replacements for the native
+   prompt() / confirm() / alert(), which the browser draws and no app
+   CSS can restyle. Rendered into document.body with createRoot so any
+   component can `await showPrompt(...)` like it used to use prompt(). */
+
+export function showPrompt({
+  title,
+  message,
+  initial = "",
+  placeholder,
+  confirmLabel = "OK",
+}: {
+  title?: string;
+  message?: string;
+  initial?: string;
+  placeholder?: string;
+  confirmLabel?: string;
+} = {}): Promise<string | null> {
+  return new Promise((resolve) => {
+    const host = document.createElement("div");
+    document.body.appendChild(host);
+    const root = createRoot(host);
+    const finish = (v: string | null) => {
+      root.unmount();
+      host.remove();
+      resolve(v);
+    };
+    root.render(
+      <PromptDialog
+        title={title}
+        message={message}
+        initial={initial}
+        placeholder={placeholder}
+        confirmLabel={confirmLabel}
+        onDone={finish}
+      />
+    );
+  });
+}
+
+export function showConfirm({
+  title,
+  message,
+  confirmLabel = "Confirm",
+  danger = false,
+}: {
+  title?: string;
+  message: string;
+  confirmLabel?: string;
+  danger?: boolean;
+}): Promise<boolean> {
+  return new Promise((resolve) => {
+    const host = document.createElement("div");
+    document.body.appendChild(host);
+    const root = createRoot(host);
+    const finish = (v: boolean) => {
+      root.unmount();
+      host.remove();
+      resolve(v);
+    };
+    root.render(
+      <ConfirmDialog
+        title={title}
+        message={message}
+        confirmLabel={confirmLabel}
+        danger={danger}
+        onDone={finish}
+      />
+    );
+  });
+}
+
+export function showNotice({ title, message }: { title?: string; message: string }): void {
+  const host = document.createElement("div");
+  document.body.appendChild(host);
+  const root = createRoot(host);
+  const done = () => {
+    root.unmount();
+    host.remove();
+  };
+  root.render(
+    <Modal title={title ?? "Notice"} onClose={done}>
+      <p className="text-sm whitespace-pre-line text-neutral-300">{message}</p>
+      <div className="mt-4 flex justify-end">
+        <button className="btn btn-primary" onClick={done}>
+          OK
+        </button>
+      </div>
+    </Modal>
+  );
+}
+
+function PromptDialog({
+  title,
+  message,
+  initial,
+  placeholder,
+  confirmLabel,
+  onDone,
+}: {
+  title?: string;
+  message?: string;
+  initial: string;
+  placeholder?: string;
+  confirmLabel?: string;
+  onDone: (v: string | null) => void;
+}) {
+  const [value, setValue] = useState(initial);
+  const input = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    input.current?.focus();
+    input.current?.select();
+  }, []);
+  return (
+    <Modal title={title ?? "Input"} onClose={() => onDone(null)}>
+      {message && <p className="mb-3 text-sm text-neutral-400">{message}</p>}
+      <input
+        ref={input}
+        className="input w-full"
+        value={value}
+        placeholder={placeholder}
+        onChange={(e) => setValue(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            onDone(value);
+          }
+        }}
+      />
+      <div className="mt-4 flex justify-end gap-2">
+        <button className="btn btn-ghost" onClick={() => onDone(null)}>
+          Cancel
+        </button>
+        <button className="btn btn-primary" onClick={() => onDone(value)}>
+          {confirmLabel ?? "OK"}
+        </button>
+      </div>
+    </Modal>
+  );
+}
+
+function ConfirmDialog({
+  title,
+  message,
+  confirmLabel,
+  danger,
+  onDone,
+}: {
+  title?: string;
+  message: string;
+  confirmLabel?: string;
+  danger?: boolean;
+  onDone: (v: boolean) => void;
+}) {
+  return (
+    <Modal title={title ?? "Are you sure?"} onClose={() => onDone(false)}>
+      <p className="text-sm whitespace-pre-line text-neutral-300">{message}</p>
+      <div className="mt-4 flex justify-end gap-2">
+        <button className="btn btn-ghost" onClick={() => onDone(false)}>
+          Cancel
+        </button>
+        <button
+          className={`btn ${danger ? "btn-danger" : "btn-primary"}`}
+          onClick={() => onDone(true)}
+        >
+          {confirmLabel ?? "Confirm"}
+        </button>
+      </div>
+    </Modal>
   );
 }
