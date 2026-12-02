@@ -11,3 +11,4 @@ next-env.d.ts
 
 # graphify code-graph build output (rebuilt with: graphify update .)
 graphify-out/
+__pycache__/
