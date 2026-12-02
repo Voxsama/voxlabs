@@ -7,14 +7,13 @@ const PUBLIC = ["/", "/login", "/api/auth/login", "/api/auth/logout", "/api/auth
 
 export function proxy(req: NextRequest) {
   if (authDisabled()) return NextResponse.next();
-  const { pathname, search } = req.nextUrl;
+  const { pathname } = req.nextUrl;
   if (PUBLIC.includes(pathname)) return NextResponse.next();
   if (verifyToken(req.cookies.get(SESSION_COOKIE)?.value)) return NextResponse.next();
   if (pathname.startsWith("/api/")) return NextResponse.json({ error: "Please log in" }, { status: 401 });
-  const url = req.nextUrl.clone();
-  url.pathname = "/login";
-  url.search = pathname === "/" ? "" : `?next=${encodeURIComponent(pathname + search)}`;
-  return NextResponse.redirect(url);
+  // Signed-out visitors land on the overview page, not the login form.
+  // /login stays reachable via the landing "Sign in" button.
+  return NextResponse.redirect(new URL("/", req.url));
 }
 
 export const config = {

@@ -8,7 +8,8 @@ export async function api<T = unknown>(url: string, init: RequestInit & { json?:
   });
   const type = res.headers.get("content-type") || "";
   if (res.status === 401 && typeof window !== "undefined" && !url.startsWith("/api/auth/")) {
-    window.location.href = `/login?next=${encodeURIComponent(window.location.pathname + window.location.hash)}`;
+    // Signed-out: send the user back to the overview page, not the login form.
+    window.location.href = "/";
   }
   if (!res.ok) {
     let msg = `${res.status} ${res.statusText}`;
