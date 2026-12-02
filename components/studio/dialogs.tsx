@@ -2,7 +2,7 @@
 import { AlertTriangle, CheckCircle2, Clipboard, Download, Trash2, Upload } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { ErrorText, Field, Modal } from "@/components/ui";
+import { ErrorText, Field, Modal, showConfirm, showNotice } from "@/components/ui";
 import { ProjectGenerationFields } from "./GenerationSettings";
 import { api, downloadPost } from "@/lib/api";
 import { BROKEN_PASTE_MESSAGE, readPaste } from "@/lib/clipboard";
@@ -20,8 +20,8 @@ export function PasteDialog({ chapter, hasParagraphs, onClose, onDone }: { chapt
   const count = text.trim() ? splitIntoParagraphs(text, split).length : 0;
 
   const submit = async () => {
-    if (mode === "replace" && hasParagraphs && !confirm("Replace all paragraphs (and their audio) in this chapter?")) return;
-    if (mode === "middle" && hasParagraphs && !confirm("Replace everything between the first and last paragraph (and its audio)?")) return;
+    if (mode === "replace" && hasParagraphs && !(await showConfirm({ title: "Replace all paragraphs?", message: "This replaces all paragraphs (and their audio) in this chapter." }))) return;
+    if (mode === "middle" && hasParagraphs && !(await showConfirm({ title: "Replace middle content?", message: "This replaces everything between the first and last paragraph (and its audio)." }))) return;
     setBusy(true);
     try {
       const r = await api<{ paragraphs: Paragraph[] }>(`/api/chapters/${chapter.id}/import`, { method: "POST", json: { text, mode, split } });
@@ -92,7 +92,7 @@ export function ImportFilesDialog({ projectId, onClose, onDone }: { projectId: s
       form.set("split", split);
       files.forEach((f) => form.append("files", f));
       const r = await api<{ imported: number; skipped: string[]; chapters: Chapter[] }>(`/api/projects/${projectId}/import`, { method: "POST", body: form });
-      if (r.skipped.length) alert(`Imported ${r.imported} chapters. Skipped unsupported files: ${r.skipped.join(", ")}`);
+      if (r.skipped.length) showNotice({ title: "Import complete", message: `Imported ${r.imported} chapters. Skipped unsupported files: ${r.skipped.join(", ")}` });
       onDone(r.chapters);
     } catch (e) {
       setError((e as Error).message);
@@ -275,7 +275,7 @@ export function ProjectSettingsDialog({ project, onClose, onSaved }: { project: 
   };
 
   const del = async () => {
-    if (!confirm(`Delete project "${project.name}" and all its audio? This cannot be undone.`)) return;
+    if (!(await showConfirm({ title: "Delete project", message: `Delete project "${project.name}" and all its audio? This cannot be undone.`, confirmLabel: "Delete", danger: true }))) return;
     await api(`/api/projects/${project.id}`, { method: "DELETE" });
     router.push("/");
   };

@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { X } from "lucide-react";
 import { CREDITS_EVENT } from "@/components/CreditsBadge";
-import { ErrorText, Field, Modal } from "@/components/ui";
+import { ErrorText, Field, Modal, showConfirm } from "@/components/ui";
 import { api } from "@/lib/api";
 import type { CreditsInfo } from "@/lib/credits";
 import type { Template, TemplateChapter } from "@/lib/types";
@@ -169,7 +169,7 @@ function TemplatesCard() {
   }, []);
 
   const remove = async (t: Template) => {
-    if (!confirm(`Delete template "${t.name}"?`)) return;
+    if (!(await showConfirm({ title: "Delete template", message: `Delete template "${t.name}"?`, confirmLabel: "Delete", danger: true }))) return;
     setError(null);
     try {
       await api(`/api/templates?id=${encodeURIComponent(t.id)}`, { method: "DELETE" });

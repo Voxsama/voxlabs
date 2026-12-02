@@ -4,7 +4,7 @@ import { Loader2, Mic, Play, Star } from "lucide-react";
 import { api } from "@/lib/api";
 import { LANGUAGES } from "@/lib/constants";
 import type { FavoriteVoice } from "@/lib/types";
-import { ErrorText, Modal } from "./ui";
+import { ErrorText, Modal, showConfirm } from "./ui";
 
 export interface Voice {
   id: string;
@@ -137,7 +137,7 @@ export function VoiceBrowser({
   };
 
   const remove = async (v: Voice) => {
-    if (!confirm(`Delete the voice "${v.name}" from your Cartesia account? This cannot be undone.`)) return;
+    if (!(await showConfirm({ title: "Delete voice", message: `Delete the voice "${v.name}" from your Cartesia account? This cannot be undone.`, confirmLabel: "Delete", danger: true }))) return;
     try {
       await api(`/api/voices/${encodeURIComponent(v.id)}`, { method: "DELETE" });
       setVoices((vs) => vs.filter((x) => x.id !== v.id));

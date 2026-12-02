@@ -3,7 +3,7 @@ import { AlertTriangle, AudioLines, Check, CheckCircle2, ChevronDown, ChevronRig
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { VoicePicker } from "@/components/VoicePicker";
-import { ErrorText } from "@/components/ui";
+import { ErrorText, showConfirm, showPrompt } from "@/components/ui";
 import { api } from "@/lib/api";
 import { LANGUAGES, MODELS, SAMPLE_RATES } from "@/lib/constants";
 import { effectiveSettings, isStale, needsGeneration } from "@/lib/settings";
@@ -200,7 +200,7 @@ export function Studio({ projectId }: { projectId: string }) {
       setError("Choose a voice first (project settings, or the chapter voice button).");
       return;
     }
-    if (all && !confirm("Regenerate every paragraph in this chapter? This uses credits for the whole chapter.")) return;
+    if (all && !(await showConfirm({ title: "Regenerate chapter", message: "Regenerate every paragraph in this chapter? This uses credits for the whole chapter." }))) return;
     // Make sure any text being typed is saved first.
     (document.activeElement as HTMLElement | null)?.blur?.();
     await new Promise((r) => setTimeout(r, 50));
@@ -223,7 +223,12 @@ export function Studio({ projectId }: { projectId: string }) {
 
   const bulkDelete = async () => {
     if (!selected.size) return;
-    if (!confirm(`Delete ${selected.size} paragraph${selected.size > 1 ? "s" : ""}? Their audio files will be removed and positions renumbered.`)) return;
+    if (!(await showConfirm({
+      title: "Delete paragraphs",
+      message: `Delete ${selected.size} paragraph${selected.size > 1 ? "s" : ""}? Their audio files will be removed and positions renumbered.`,
+      confirmLabel: "Delete",
+      danger: true,
+    }))) return;
     try {
       await api("/api/paragraphs/bulk", { method: "POST", json: { action: "delete", ids: [...selected] } });
       setSelected(new Set());
@@ -254,7 +259,7 @@ export function Studio({ projectId }: { projectId: string }) {
   const stop = () => chapterId && api(`/api/chapters/${chapterId}/generate`, { method: "DELETE" }).catch((e) => setError(e.message));
 
   const addChapter = async () => {
-    const name = prompt("Chapter name", `${project?.name ?? "chapter"}-s${chapters.length + 1}`);
+    const name = await showPrompt({ title: "New chapter", message: "Chapter name", initial: `${project?.name ?? "chapter"}-s${chapters.length + 1}` });
     if (name === null) return;
     const c = await api<Chapter>(`/api/projects/${projectId}/chapters`, { method: "POST", json: { name } });
     await loadProject();
@@ -262,14 +267,14 @@ export function Studio({ projectId }: { projectId: string }) {
   };
 
   const renameChapter = async (c: Chapter) => {
-    const name = prompt("Rename chapter", c.name);
+    const name = await showPrompt({ title: "Rename chapter", initial: c.name });
     if (!name || name === c.name) return;
     await api(`/api/chapters/${c.id}`, { method: "PATCH", json: { name } });
     loadProject();
   };
 
   const deleteChapter = async (c: Chapter) => {
-    if (!confirm(`Delete chapter "${c.name}" and its audio?`)) return;
+    if (!(await showConfirm({ title: "Delete chapter", message: `Delete chapter "${c.name}" and its audio?`, confirmLabel: "Delete", danger: true }))) return;
     await api(`/api/chapters/${c.id}`, { method: "DELETE" });
     const r = await loadProject();
     if (c.id === chapterId) setChapterId(r.chapters[0]?.id ?? null);

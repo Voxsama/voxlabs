@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
-import { ErrorText, Field } from "@/components/ui";
+import { ErrorText, Field, showConfirm, showPrompt } from "@/components/ui";
 import { api } from "@/lib/api";
 
 interface User {
@@ -104,10 +104,12 @@ function Users({ meId }: { meId: string }) {
             </div>
             <button
               className="btn btn-sm"
-              onClick={() => {
-                const pw = prompt(`New password for ${u.username} (8+ characters)`);
-                if (pw) run(() => api("/api/users", { method: "PATCH", json: { id: u.id, password: pw } }));
-              }}
+              onClick={() =>
+                (async () => {
+                  const pw = await showPrompt({ title: `New password for ${u.username}`, message: "8+ characters", placeholder: "New password" });
+                  if (pw) run(() => api("/api/users", { method: "PATCH", json: { id: u.id, password: pw } }));
+                })()
+              }
             >
               Reset password
             </button>
@@ -118,7 +120,12 @@ function Users({ meId }: { meId: string }) {
                 </button>
                 <button
                   className="btn btn-sm btn-danger"
-                  onClick={() => confirm(`Delete user ${u.username}? Their work stays in the projects.`) && run(() => api(`/api/users?id=${u.id}`, { method: "DELETE" }))}
+                  onClick={() =>
+                    (async () => {
+                      if (await showConfirm({ title: "Delete user", message: `Delete user ${u.username}? Their work stays in the projects.`, confirmLabel: "Delete", danger: true }))
+                        run(() => api(`/api/users?id=${u.id}`, { method: "DELETE" }));
+                    })()
+                  }
                 >
                   Delete
                 </button>

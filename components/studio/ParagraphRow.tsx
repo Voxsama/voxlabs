@@ -1,7 +1,7 @@
 "use client";
 import { AlertTriangle, ArrowDown, ArrowDownToLine, ArrowUp, ArrowUpToLine, AudioLines, CheckCircle2, CircleDashed, History, Loader2, Pencil, Play, RefreshCw, StickyNote, Timer, Trash2, type LucideIcon } from "lucide-react";
 import { memo, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Modal } from "@/components/ui";
+import { Modal, showPrompt } from "@/components/ui";
 import { api } from "@/lib/api";
 import { BROKEN_PASTE_MESSAGE, readPaste } from "@/lib/clipboard";
 import { effectiveSettings, isStale } from "@/lib/settings";
@@ -393,9 +393,11 @@ function ParagraphRowInner({ p, index, chapter, project, current, playback, focu
             <button
               className="btn btn-sm"
               onClick={() => {
-                const v = prompt("Pause length in seconds (e.g. 5 or 2.5)", String(pauseDurationMs(p.text) / 1000));
-                const ms = Math.round(Number(v) * 1000);
-                if (v && ms > 0) setPauseMs(ms);
+                (async () => {
+                  const v = await showPrompt({ title: "Set pause length", message: "Length in seconds (e.g. 5 or 2.5)", initial: String(pauseDurationMs(p.text) / 1000), placeholder: "Seconds" });
+                  const ms = Math.round(Number(v) * 1000);
+                  if (v && ms > 0) setPauseMs(ms);
+                })();
               }}
             >
               Set length
