@@ -1,10 +1,10 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Check, CircleAlert, CircleDashed, LoaderCircle, MoreHorizontal, Plus, Search, Upload } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, CircleAlert, CircleDashed, Folder, LoaderCircle, MoreHorizontal, Plus, Search, Upload } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { VoicePicker, type Picked } from "@/components/VoicePicker";
-import { ErrorText, Field, Modal } from "@/components/ui";
+import { ErrorText, Field, Modal, showConfirm, showNotice, showPrompt } from "@/components/ui";
 import { api } from "@/lib/api";
 import { LANGUAGES, MODELS } from "@/lib/constants";
 import type { CreditsInfo } from "@/lib/credits";
@@ -44,11 +44,12 @@ export default function ProjectsPage() {
   const [credits, setCredits] = useState<CreditsInfo | null>(null);
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
-  const [sort, setSort] = useState<"updated" | "name" | "progress" | "folder">("updated");
+  const [sort, setSort] = useState<"updated" | "name" | "progress">("updated");
   const [folder, setFolder] = useState<string | "all">("all");
   const [archived, setArchived] = useState(false);
   const [creating, setCreating] = useState<null | "new" | "import">(null);
   const [error, setError] = useState<string | null>(null);
+  const [registeredFolders, setRegisteredFolders] = useState<string[]>([]);
   const search = useRef<HTMLInputElement>(null);
 
   const load = (a = archived) =>
@@ -56,6 +57,7 @@ export default function ProjectsPage() {
   useEffect(() => {
     load();
     fetch("/api/credits").then((r) => (r.ok ? r.json() : null)).then(setCredits).catch(() => {});
+    fetch("/api/folders").then((r) => (r.ok ? r.json() : null)).then((j) => setRegisteredFolders(j?.folders ?? [])).catch(() => {});
     // "/" focuses search, as the hint in the box says.
     const k = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement;
@@ -77,16 +79,51 @@ export default function ProjectsPage() {
       setError((err as Error).message);
     }
   };
-  const rename = (p: ProjectSummary) => {
-    const name = prompt("Rename project", p.name)?.trim();
+  const rename = async (p: ProjectSummary) => {
+    const name = (await showPrompt({ title: "Rename project", initial: p.name }))?.trim();
     if (name && name !== p.name) act(() => api(`/api/projects/${p.id}`, { method: "PATCH", json: { name } }));
   };
-  const moveFolder = (p: ProjectSummary) => {
-    const f = prompt("Move to a folder (leave empty for no folder)", p.folder);
-    if (f !== null) act(() => api(`/api/projects/${p.id}`, { method: "PATCH", json: { folder: f.trim() } }));
+  const moveFolder = async (p: ProjectSummary) => {
+    const f = await showPrompt({ title: "Move to a folder", message: "Leave empty to remove the folder. Projects whose name starts with the folder name (e.g. “Exo” files “Exo-P88”) are moved in automatically.", initial: p.folder ?? "" });
+    if (f === null) return;
+    const target = f.trim();
+    // Auto-file: any other project whose name equals the folder, or starts with the
+    // folder name followed by a separator (- _ . / & :), moves in as well.
+    const t = target.toLowerCase();
+    const auto = t
+      ? all.filter((o) => {
+          if (o.id === p.id) return false;
+          const n = (o.name ?? "").trim().toLowerCase();
+          const inFolder = ((o.folder ?? "").trim() || "").toLowerCase() === t;
+          return !inFolder && (n === t || (n.startsWith(t) && /[-_ ./&:]/.test(n[t.length])));
+        })
+      : [];
+    try {
+      await api(`/api/projects/${p.id}`, { method: "PATCH", json: { folder: target } });
+      for (const o of auto) await api(`/api/projects/${o.id}`, { method: "PATCH", json: { folder: target } });
+      load();
+      if (auto.length)
+        showNotice({ title: "Auto-filed", message: `Also moved ${auto.length} matching project${auto.length > 1 ? "s" : ""} into “${target}”: ${auto.map((a) => `“${a.name}”`).join(", ")}` });
+    } catch (err) {
+      setError((err as Error).message);
+    }
   };
-  const archive = (p: ProjectSummary) => {
-    if (!archived && !confirm(`Archive "${p.name}"? It keeps all its chapters and audio, and just leaves this list.`)) return;
+  const newFolder = async () => {
+    const name = (await showPrompt({ title: "New folder", placeholder: "e.g. Exo", message: "Folders are case-insensitive. Move projects into it from their card menu." }))?.trim();
+    if (!name) return;
+    try {
+      await api("/api/folders", { method: "POST", json: { name } });
+      // Refresh the registered list, then open the new folder.
+      const j = await fetch("/api/folders").then((r) => (r.ok ? r.json() : null));
+      setRegisteredFolders(j?.folders ?? []);
+      setFolder(name);
+      load();
+    } catch (err) {
+      setError((err as Error).message);
+    }
+  };
+  const archive = async (p: ProjectSummary) => {
+    if (!archived && !(await showConfirm({ title: "Archive project", message: `Archive "${p.name}"? It keeps all its chapters and audio, and just leaves this list.` }))) return;
     act(() => api(`/api/projects/${p.id}`, { method: "PATCH", json: { archive: !archived } }));
   };
   const toggleArchived = (a: boolean) => {
@@ -94,14 +131,47 @@ export default function ProjectsPage() {
     setFolder("all");
     load(a);
   };
-  const remove = (p: ProjectSummary) => {
-    if (confirm(`Delete "${p.name}" and all its chapters and audio? This cannot be undone.`)) act(() => api(`/api/projects/${p.id}`, { method: "DELETE" }));
+  const remove = async (p: ProjectSummary) => {
+    if (await showConfirm({ title: "Delete project", message: `Delete "${p.name}" and all its chapters and audio? This cannot be undone.`, confirmLabel: "Delete", danger: true }))
+      act(() => api(`/api/projects/${p.id}`, { method: "DELETE" }));
+  };
+  const archiveFolder = async (f: string) => {
+    const ps = all.filter((p) => p.folder === f);
+    if (!ps.length) return;
+    if (!(await showConfirm({
+      title: "Archive folder",
+      message: `Archive the whole folder “${f}”? Its ${ps.length} project${ps.length > 1 ? "s" : ""} will be archived and leave this view.`,
+      confirmLabel: "Archive folder",
+    }))) return;
+    try {
+      for (const p of ps) await api(`/api/projects/${p.id}`, { method: "PATCH", json: { archive: true } });
+      setFolder("all");
+      load();
+    } catch (err) {
+      setError((err as Error).message);
+    }
+  };
+
+  const archiveLoose = async () => {
+    const ps = all.filter((p) => !p.folder);
+    if (!ps.length) return;
+    if (!(await showConfirm({
+      title: "Archive these projects",
+      message: `Archive the ${ps.length} project${ps.length > 1 ? "s" : ""} with no folder? They will leave this view.`,
+      confirmLabel: "Archive",
+    }))) return;
+    try {
+      for (const p of ps) await api(`/api/projects/${p.id}`, { method: "PATCH", json: { archive: true } });
+      load();
+    } catch (err) {
+      setError((err as Error).message);
+    }
   };
 
   const all = projects ?? [];
   const needle = q.trim().toLowerCase();
   const matched = all.filter((p) => !needle || [p.name, ...p.chapters.map((c) => c.name)].some((n) => n.toLowerCase().includes(needle)));
-  const folders = [...new Set(all.map((p) => p.folder).filter(Boolean))].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
+  const folders = [...new Set([...registeredFolders, ...all.map((p) => p.folder).filter(Boolean)])].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
   const count = (f: Filter) => (f === "all" ? matched.length : matched.filter((p) => progressOf(p) === f).length);
   const shown = matched
     .filter((p) => filter === "all" || progressOf(p) === filter)
@@ -111,17 +181,8 @@ export default function ProjectsPage() {
         ? a.name.localeCompare(b.name, undefined, { numeric: true })
         : sort === "progress"
           ? pct(b) - pct(a)
-          : sort === "folder"
-            ? ((a.folder || "￿").localeCompare(b.folder || "￿", undefined, { sensitivity: "base" }) ||
-              a.name.localeCompare(b.name, undefined, { numeric: true }))
-            : 0,
+          : 0,
     );
-  // Folder sort groups the grid: empty folder last, name inside each folder (already sorted above).
-  const folderGroups = sort === "folder" ? shown.reduce<Record<string, ProjectSummary[]>>((g, p) => {
-    const key = p.folder || "No folder";
-    (g[key] ??= []).push(p);
-    return g;
-  }, {}) : null;
   const total = (k: "chapter_count" | "paragraph_count" | "ready_count" | "duration_ms" | "generating_count" | "error_count") => all.reduce((n, p) => n + p[k], 0);
   const langs = [...new Set(all.map((p) => p.language))];
   const models = [...new Set(all.map((p) => p.model_id))];
@@ -136,7 +197,28 @@ export default function ProjectsPage() {
       <div className="mx-auto max-w-7xl">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h1 className="text-[26px] font-bold tracking-tight">Audiobook projects</h1>
+            {folder !== "all" && (
+              <button className="mb-2 inline-flex items-center gap-1.5 text-sm text-neutral-400 hover:text-neutral-100" onClick={() => setFolder("all")}>
+                <ArrowLeft size={15} aria-hidden />All folders
+              </button>
+            )}
+            <div className="flex items-center gap-3">
+              <h1 className="text-[26px] font-bold tracking-tight">
+                {folder !== "all" ? (
+                  <span className="inline-flex items-center gap-2.5">
+                    <Folder size={24} className="text-accent" aria-hidden />
+                    {folder}
+                  </span>
+                ) : (
+                  "Audiobook projects"
+                )}
+              </h1>
+              {folder !== "all" && (
+                <button className="btn" onClick={() => archiveFolder(folder)}>
+                  Archive folder
+                </button>
+              )}
+            </div>
             {projects && all.length > 0 && <p className="mt-1 text-sm text-neutral-500">{sub.join(" · ")}</p>}
           </div>
           <div className="flex gap-2">
@@ -189,7 +271,6 @@ export default function ProjectsPage() {
                   <option value="updated">Last updated</option>
                   <option value="name">Name</option>
                   <option value="progress">Progress</option>
-                  <option value="folder">Folder</option>
                 </select>
               </label>
               <button className={`chip ${archived ? "border-accent/60 text-accent" : "text-neutral-500"}`} onClick={() => toggleArchived(!archived)}>
@@ -197,58 +278,83 @@ export default function ProjectsPage() {
               </button>
             </div>
 
-            {folders.length ? (
-              <div className="mt-3 flex flex-wrap items-center gap-1.5">
-                <button
-                  className={`chip ${folder === "all" ? "border-accent/60 text-accent" : "text-neutral-400"}`}
-                  onClick={() => setFolder("all")}
-                >
-                  All folders
-                </button>
-                {folders.map((f) => (
-                  <button
-                    key={f}
-                    className={`chip ${folder === f ? "border-accent/60 text-accent" : "text-neutral-400"}`}
-                    onClick={() => setFolder(folder === f ? "all" : f)}
-                  >
-                    {f} <span className="text-neutral-500">{matched.filter((p) => p.folder === f).length}</span>
-                  </button>
-                ))}
-              </div>
-            ) : null}
+            {folder === "all" && (folders.length || shown.some((p) => !p.folder)) ? (
+              <>
+                {folders.length ? (
+                  <>
+                    <div className="mt-7 mb-3 flex items-center justify-between gap-3">
+                      <h2 className="section-label">Folders</h2>
+                      <div className="flex items-center gap-3">
+                        <span className="text-xs text-neutral-500">Click a folder to open it</span>
+                        <button className="chip text-accent" onClick={newFolder}><Plus size={12} aria-hidden />New folder</button>
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+                      {folders.map((f) => {
+                        const inF = matched.filter((p) => p.folder === f);
+                        const done = inF.reduce((n, p) => n + p.ready_count, 0);
+                        const tot = inF.reduce((n, p) => n + p.paragraph_count, 0);
+                        return (
+                          <button
+                            key={f}
+                            onClick={() => setFolder(f)}
+                            className="card group flex flex-col gap-2 p-4 text-left transition-colors hover:border-neutral-600 paper:hover:border-neutral-500"
+                          >
+                            <span className="flex items-center gap-2 text-[15px] font-medium">
+                              <Folder size={16} className="text-accent" aria-hidden />
+                              <span className="truncate">{f}</span>
+                              <ArrowRight size={14} className="ml-auto shrink-0 text-neutral-500 transition-transform group-hover:translate-x-0.5" aria-hidden />
+                            </span>
+                            <span className="text-xs text-neutral-500">
+                              {plural(inF.length, "project")} · {tot ? `${Math.round((100 * done) / tot)}%` : "no audio yet"}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </>
+                ) : null}
 
-            <div className="card mt-5 flex flex-wrap">
-              <Stat label="Chapters">{total("chapter_count").toLocaleString()}</Stat>
-              <Stat label="Paragraphs generated">{total("ready_count").toLocaleString()} <small>/ {total("paragraph_count").toLocaleString()}</small></Stat>
-              <Stat label="Audio rendered">{hms(total("duration_ms"))}</Stat>
-              {credits && (
-                <Stat label="Credits used · this cycle">
-                  <span title={`${new Date(credits.cycleStart).toLocaleDateString()} to ${new Date(credits.cycleEnd).toLocaleDateString()}`}>{credits.used.toLocaleString()}</span>
-                </Stat>
-              )}
-              <Stat label="Queue">
-                {total("generating_count").toLocaleString()} <small>generating · <span className={total("error_count") ? "text-red-400" : ""}>{plural(total("error_count"), "error")}</span></small>
-              </Stat>
-            </div>
-
-            <div className="mt-7 mb-3 flex items-center justify-between">
-              <h2 className="section-label">{sort === "updated" ? "Recent" : sort === "name" ? "By name" : sort === "folder" ? "By folder" : "By progress"}</h2>
-              <span className="text-xs text-neutral-500">Each bar segment is one chapter</span>
-            </div>
-            {!shown.length && <div className="card p-10 text-center text-sm text-neutral-500">No projects match.</div>}
-            {folderGroups ? (
-              <div className="space-y-7">
-                {Object.entries(folderGroups).map(([f, list]) => (
-                  <section key={f} className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                    <h3 className="col-span-full mt-1 text-[12.5px] font-medium tracking-wide text-neutral-400 uppercase">{f}</h3>
-                    {list.map((p) => <ProjectCard key={p.id} p={p} onRename={() => rename(p)} onDelete={() => remove(p)} onFolder={() => moveFolder(p)} onArchive={() => archive(p)} />)}
-                  </section>
-                ))}
-              </div>
+                {shown.filter((p) => !p.folder).length ? (
+                  <>
+                    <div className="mt-7 mb-3 flex items-center justify-between gap-3">
+                      <h2 className="section-label">No folder</h2>
+                      <div className="flex items-center gap-3">
+                        <span className="text-xs text-neutral-500">Use “Move to folder…” from a card menu to file these</span>
+                        <button className="chip text-red-400" onClick={archiveLoose}>Archive all</button>
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                      {shown.filter((p) => !p.folder).map((p) => <ProjectCard key={p.id} p={p} onRename={() => rename(p)} onDelete={() => remove(p)} onFolder={() => moveFolder(p)} onArchive={() => archive(p)} />)}
+                    </div>
+                  </>
+                ) : null}
+              </>
             ) : (
-              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                {shown.map((p) => <ProjectCard key={p.id} p={p} onRename={() => rename(p)} onDelete={() => remove(p)} onFolder={() => moveFolder(p)} onArchive={() => archive(p)} />)}
-              </div>
+              <>
+                <div className="card mt-5 flex flex-wrap">
+                  <Stat label="Chapters">{total("chapter_count").toLocaleString()}</Stat>
+                  <Stat label="Paragraphs generated">{total("ready_count").toLocaleString()} <small>/ {total("paragraph_count").toLocaleString()}</small></Stat>
+                  <Stat label="Audio rendered">{hms(total("duration_ms"))}</Stat>
+                  {credits && (
+                    <Stat label="Credits used · this cycle">
+                      <span title={`${new Date(credits.cycleStart).toLocaleDateString()} to ${new Date(credits.cycleEnd).toLocaleDateString()}`}>{credits.used.toLocaleString()}</span>
+                    </Stat>
+                  )}
+                  <Stat label="Queue">
+                    {total("generating_count").toLocaleString()} <small>generating · <span className={total("error_count") ? "text-red-400" : ""}>{plural(total("error_count"), "error")}</span></small>
+                  </Stat>
+                </div>
+
+                <div className="mt-7 mb-3 flex items-center justify-between">
+                  <h2 className="section-label">{folder !== "all" ? `Projects in ${folder}` : sort === "name" ? "By name" : sort === "progress" ? "By progress" : "Recent"}</h2>
+                  <span className="text-xs text-neutral-500">Each bar segment is one chapter</span>
+                </div>
+                {!shown.length && <div className="card p-10 text-center text-sm text-neutral-500">No projects in this folder.</div>}
+                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                  {shown.map((p) => <ProjectCard key={p.id} p={p} onRename={() => rename(p)} onDelete={() => remove(p)} onFolder={() => moveFolder(p)} onArchive={() => archive(p)} />)}
+                </div>
+              </>
             )}
           </>
         )}
@@ -425,7 +531,7 @@ function NewProjectDialog({ projects, pickFiles, onClose }: { projects: ProjectS
         form.set("split", split);
         files.forEach((f) => form.append("files", f));
         res = await api("/api/projects", { method: "POST", body: form });
-        if (res.skipped.length) alert(`Skipped unsupported files: ${res.skipped.join(", ")}`);
+        if (res.skipped.length) showNotice({ title: "Import finished", message: `Skipped unsupported files: ${res.skipped.join(", ")}` });
       } else {
         res = await api("/api/projects", { method: "POST", json: { ...project, ...(tpl ? { templateId: tpl.id } : src ? { copyFromId: src.id, resetChapters: srcChapters.filter((c) => !keep.has(c.id)).map((c) => c.id) } : {}) } });
       }
