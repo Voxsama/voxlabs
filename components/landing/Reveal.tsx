@@ -1,3 +1,4 @@
+import { createContext, useContext, type RefObject } from "react";
 import { motion, type Easing, type Variants } from "framer-motion";
 import type { ReactNode } from "react";
 import { cn } from "./cn";
@@ -14,20 +15,56 @@ export const fadeUpItem: Variants = {
   show: { opacity: 1, y: 0, transition: { duration: 0.8, ease: EASE } },
 };
 
+/**
+ * The app shell scrolls the landing page inside a nested `overflow-auto` div,
+ * not the window. IntersectionObserver-based reveals (framer-motion's
+ * `whileInView` / `useInView`) default to the window as root, so they never
+ * fired for below-fold content. We expose the actual scroller through this
+ * context and pass it as `root` to every in-view observer.
+ */
+export const ScrollRootContext = createContext<RefObject<Element | null> | null>(null);
+
+export function useScrollRoot() {
+  return useContext(ScrollRootContext);
+}
+
+/** viewport option carrying the custom scroll root when available. */
+export function inViewOpts(overrides: { margin?: string; amount?: "some" | "all" | number } = {}) {
+  const root = useScrollRoot();
+  return { once: true, ...overrides, ...(root ? { root } : {}) };
+}
+
 /** Single scroll-reveal block with an optional delay. */
 export function Reveal({
   children,
   className,
+  delay = 0,
+  y = 28,
 }: {
   children: ReactNode;
   className?: string;
   delay?: number;
   y?: number;
 }) {
+  const variants: Variants = {
+    hidden: { opacity: 0, y },
+    show: (d: number) => ({
+      opacity: 1,
+      y: 0,
+      transition: { duration: 0.85, delay: d, ease: EASE },
+    }),
+  };
   return (
-    <div className={className}>
+    <motion.div
+      className={className}
+      variants={variants}
+      custom={delay}
+      initial="hidden"
+      whileInView="show"
+      viewport={inViewOpts({ margin: "-70px" })}
+    >
       {children}
-    </div>
+    </motion.div>
   );
 }
 
@@ -40,9 +77,15 @@ export function Stagger({
   className?: string;
 }) {
   return (
-    <div className={className}>
+    <motion.div
+      className={className}
+      variants={staggerContainer}
+      initial="hidden"
+      whileInView="show"
+      viewport={inViewOpts({ margin: "-70px" })}
+    >
       {children}
-    </div>
+    </motion.div>
   );
 }
 
@@ -55,9 +98,9 @@ export function Item({
   className?: string;
 }) {
   return (
-    <div className={className}>
+    <motion.div className={className} variants={fadeUpItem}>
       {children}
-    </div>
+    </motion.div>
   );
 }
 

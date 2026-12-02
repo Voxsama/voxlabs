@@ -3,45 +3,13 @@
    `lp-` prefix so nothing collides with the app's own .card/.chip/.btn*.
    Tailwind comes from app/globals.css; fonts from npm imports in the page. */
 
-@theme {
-  --font-sans: "Inter Variable", "Inter", ui-sans-serif, system-ui, sans-serif;
-  --font-serif: "Instrument Serif", ui-serif, Georgia, serif;
-
-  --color-white: #ffffff;
-
-  /* Stone scale (Tailwind's stone palette) — the Vite site uses stone-* for
-     every surface / text token; these don't exist in the app's neutral-only
-     theme, so they must be added here (route-scoped to the landing page). */
-  --color-stone-50: #fafaf9;
-  --color-stone-100: #f5f5f4;
-  --color-stone-200: #e7e5e4;
-  --color-stone-300: #d6d3d1;
-  --color-stone-400: #a8a29e;
-  --color-stone-500: #78716c;
-  --color-stone-600: #57534e;
-  --color-stone-700: #44403c;
-  --color-stone-800: #292524;
-  --color-stone-900: #1c1917;
-  --color-stone-950: #0c0a09;
-
-  --color-flame-100: #fff1df;
-  --color-flame-200: #ffe7c9;
-  --color-flame-300: #ffd0a0;
-  --color-flame-400: #ffb06b;
-  --color-flame-500: #ff9040;
-  --color-flame-600: #f0730f;
-  --color-flame-700: #c75a0a;
-
-  --animate-marquee: marquee 46s linear infinite;
-  --animate-float: float 7s ease-in-out infinite;
-  --animate-drift: drift 18s ease-in-out infinite alternate;
-  --animate-ring: ring 5.5s cubic-bezier(0.2, 0.6, 0.4, 1) infinite;
-  --animate-blink: blink 1.15s step-end infinite;
-  --animate-shimmer: shimmer 2.6s linear infinite;
-
-  /* Page root background (dark surface the landing fills the main area with). */
-  --lp-bg: #0C0A09;
-}
+/* NOTE: the flame palette, font families, --animate-* and --lp-bg tokens used
+   to live in an @theme block here, but landing.css is a plain CSS chunk (not
+   the Tailwind entry), so that @theme never registered — the .animate-ring /
+   .text-flame-* utilities were silently never generated, which is why the
+   ripple rings rendered as one static white circle. Those tokens now live in
+   app/globals.css (the Tailwind entry file). This file keeps only the
+   plain-CSS .lp-* classes and @keyframes (which ship as-is with the chunk). */
 
 @keyframes marquee {
   to {

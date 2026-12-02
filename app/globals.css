@@ -6,6 +6,33 @@
   --color-ring: #ffffff;
   --color-accent: #a78bfa;
   --font-display: var(--font-display);
+
+  /* --- Landing page (route-scoped in app/landing.css, tokens registered here) ---
+     The flame palette + animation tokens must live in the Tailwind entry file or
+     their utilities (.animate-ring, .text-flame-300, …) are never generated. */
+  --font-sans: "Inter Variable", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Instrument Serif", ui-serif, Georgia, serif;
+
+  --color-flame-100: #fff1df;
+  --color-flame-200: #ffe7c9;
+  --color-flame-300: #ffd0a0;
+  --color-flame-400: #ffb06b;
+  --color-flame-500: #ff9040;
+  --color-flame-600: #f0730f;
+  --color-flame-700: #c75a0a;
+
+  --animate-marquee: marquee 46s linear infinite;
+  --animate-float: float 7s ease-in-out infinite;
+  --animate-drift: drift 18s ease-in-out infinite alternate;
+  --animate-ring: ring 5.5s cubic-bezier(0.2, 0.6, 0.4, 1) infinite;
+  --animate-blink: blink 1.15s step-end infinite;
+  --animate-shimmer: shimmer 2.6s linear infinite;
+  /* The matching @keyframes (marquee/float/drift/ring/blink/shimmer/eq/playhead)
+     live as plain CSS in app/landing.css, which ships with the landing page
+     chunk and always loads wherever these utilities are used. */
+
+  /* Landing page root surface, referenced by page.tsx as bg-[var(--lp-bg)]. */
+  --lp-bg: #0c0a09;
 }
 
 /* Landing hero: the signature element stays dark violet in both themes, so its colours are
@@ -30,21 +57,29 @@
 /* Themes remap Tailwind's colour variables, so existing classes flip. The bootstrap script in layout.tsx sets data-theme. */
 :root, html[data-theme="studio"] {
   color-scheme: dark;
-  --color-neutral-950: #000000;
-  --color-neutral-900: #0c0c0c;
-  --color-neutral-800: #181818;
-  --color-neutral-700: #3f3f46;
-  --color-neutral-600: #52525b;
-  --color-neutral-500: #94a3b8;
-  --color-neutral-400: #a1a1aa;
-  --color-neutral-300: #d4d4d8;
-  --color-neutral-200: #e4e4e7;
-  --color-neutral-100: #fafafa;
-  --color-purple-500: #7c3aed; /* brand violet: 5.7:1 with white text */
+  /* Warm stone surfaces (was cool zinc) so the app shell matches the warm
+     landing page. */
+  --color-neutral-950: #0c0a09;
+  --color-neutral-900: #1c1917;
+  --color-neutral-800: #292524;
+  --color-neutral-700: #44403c;
+  --color-neutral-600: #57534e;
+  --color-neutral-500: #78716c;
+  --color-neutral-400: #a8a29e;
+  --color-neutral-300: #d6d3d1;
+  --color-neutral-200: #e7e5e4;
+  --color-neutral-100: #f5f5f4;
+  /* Brand accent is flame (warm), not violet. Shades used by app pages:
+     950/900 (tints), 400/300 (text/edges), 500 (fills). */
+  --color-purple-950: #2a1405;
+  --color-purple-900: #4a2408;
+  --color-purple-500: #f0730f; /* flame-600 — brand fill */
+  --color-purple-400: #ffb06b;
+  --color-purple-300: #ffd0a0;
   --color-on-accent: #ffffff;
   --color-ring: #ffffff;
-  --color-accent: #a78bfa; /* nav active edge, credits bar */
-  --logo-accent: #a78bfa;
+  --color-accent: #ffb06b; /* nav active edge, credits bar */
+  --logo-accent: #ff9040;
   --radius: 4px;
   --radius-lg: 6px;
   --text-body: 13px;

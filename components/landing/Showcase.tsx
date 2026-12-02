@@ -2,7 +2,7 @@ import { motion } from "framer-motion";
 import { Cpu, Languages, MoonStar, ShieldCheck, SlidersHorizontal, WandSparkles } from "lucide-react";
 import { EditorMock } from "./EditorMock";
 import { CountUp } from "./CountUp";
-import { Divider, Item, Reveal, SectionHeader, Stagger, EASE } from "./Reveal";
+import { Divider, Item, Reveal, SectionHeader, Stagger, EASE, inViewOpts } from "./Reveal";
 
 const MINIS = [
   {
@@ -50,6 +50,9 @@ const FLOATERS = [
 ];
 
 export function Showcase() {
+  // Hoisted out of the FLOATERS.map callback — inViewOpts reads a context.
+  const floaterViewport = inViewOpts({ margin: "-60px" });
+
   return (
     <section id="product" className="relative scroll-mt-24 py-24 sm:py-32">
       <div
@@ -78,7 +81,8 @@ export function Showcase() {
             <motion.div
               key={f.label}
               initial={{ opacity: 0, y: 16, scale: 0.9 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
+              whileInView={{ opacity: 1, y: 0, scale: 1 }}
+              viewport={floaterViewport}
               transition={{ duration: 0.7, delay: 0.5, ease: EASE }}
               className={`lp-glass absolute z-10 hidden animate-float items-center gap-2 rounded-xl px-3.5 py-2.5 text-xs font-medium text-stone-200 shadow-[0_20px_50px_-16px_rgba(0,0,0,0.8)] lg:flex ${f.className}`}
               style={{ animationDelay: f.delay }}

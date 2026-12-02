@@ -1,6 +1,6 @@
-import { animate } from "framer-motion";
+import { animate, useInView } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
-import { useInView } from "framer-motion";
+import { useScrollRoot } from "./Reveal";
 
 export function CountUp({
   to,
@@ -12,7 +12,8 @@ export function CountUp({
   className?: string;
 }) {
   const ref = useRef<HTMLSpanElement>(null);
-  const inView = useInView(ref, { once: true, margin: "-40px" });
+  const root = useScrollRoot();
+  const inView = useInView(ref, { once: true, margin: "-40px", root: root ?? undefined });
   const [val, setVal] = useState(0);
 
   useEffect(() => {

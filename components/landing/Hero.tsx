@@ -1,10 +1,12 @@
 import { useRef } from "react";
+import { motion, type Variants } from "framer-motion";
 import {
   MonitorSmartphone,
   ShieldCheck,
   WifiOff,
 } from "lucide-react";
 import { OpenProjectsButton, SignInButton } from "./Buttons";
+import { EASE } from "./Reveal";
 
 const LANGS = [
   "English",
@@ -35,6 +37,21 @@ const TRUST = [
   { icon: ShieldCheck, label: "Nothing leaves your machine" },
 ];
 
+const heroStagger: Variants = {
+  hidden: {},
+  show: { transition: { staggerChildren: 0.12, delayChildren: 0.1 } },
+};
+
+const heroItem: Variants = {
+  hidden: { opacity: 0, y: 34, filter: "blur(8px)" },
+  show: {
+    opacity: 1,
+    y: 0,
+    filter: "blur(0px)",
+    transition: { duration: 0.95, ease: EASE },
+  },
+};
+
 export function Hero() {
   const spotRef = useRef<HTMLDivElement | null>(null);
 
@@ -64,11 +81,15 @@ export function Hero() {
       {/* cursor spotlight */}
       <div ref={spotRef} className="lp-spotlight absolute inset-0" />
 
-      {/* main content — rendered statically (no Framer Motion wrapper)
-          so it never hides behind an un-fired opacity:0 initial state */}
+      {/* main content — staggered blur-in entrance (on-load, not scroll-gated) */}
       <div className="relative mx-auto max-w-6xl px-6 pb-10 pt-24 text-center sm:pt-32">
-        <div className="flex flex-col items-center">
-          <div>
+        <motion.div
+          variants={heroStagger}
+          initial="hidden"
+          animate="show"
+          className="flex flex-col items-center"
+        >
+          <motion.div variants={heroItem}>
             <span className="lp-glass inline-flex items-center gap-2.5 rounded-full px-4 py-1.5 text-xs font-medium text-stone-300 shadow-[0_8px_30px_-12px_rgba(0,0,0,0.8)]">
               <span className="relative flex h-2 w-2">
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-flame-400 opacity-60" />
@@ -76,28 +97,40 @@ export function Hero() {
               </span>
               Local-first audiobook studio
             </span>
-          </div>
+          </motion.div>
 
-          <h1 className="mt-8 max-w-4xl text-balance text-[2.9rem] font-semibold leading-[1.03] tracking-[-0.04em] text-stone-50 sm:text-6xl lg:text-[5.2rem]">
+          <motion.h1
+            variants={heroItem}
+            className="mt-8 max-w-4xl text-balance text-[2.9rem] font-semibold leading-[1.03] tracking-[-0.04em] text-stone-50 sm:text-6xl lg:text-[5.2rem]"
+          >
             Studio-grade audiobooks,<br />
             <span className="lp-text-flame-gradient font-serif text-[1.05em] font-normal italic tracking-[-0.01em]">
               entirely on your machine.
             </span>
-          </h1>
+          </motion.h1>
 
-          <p className="mt-7 max-w-2xl text-pretty text-base leading-relaxed text-stone-400 sm:text-lg">
+          <motion.p
+            variants={heroItem}
+            className="mt-7 max-w-2xl text-pretty text-base leading-relaxed text-stone-400 sm:text-lg"
+          >
             Voxlabs is a self-hosted audiobook studio that runs on your machine.
             Import the manuscript, direct Cartesia&nbsp;Sonic&nbsp;3.6 voices in
             44 languages — Hindi included — and render a finished audiobook.
             Your text, projects and audio never leave your disk.
-          </p>
+          </motion.p>
 
-          <div className="mt-10 flex flex-col items-center gap-3 sm:flex-row">
+          <motion.div
+            variants={heroItem}
+            className="mt-10 flex flex-col items-center gap-3 sm:flex-row"
+          >
             <OpenProjectsButton className="px-7 py-3.5 text-[15px]" />
             <SignInButton className="px-7 py-3.5 text-[15px]" />
-          </div>
+          </motion.div>
 
-          <div className="mt-9 flex flex-wrap items-center justify-center gap-x-8 gap-y-3">
+          <motion.div
+            variants={heroItem}
+            className="mt-9 flex flex-wrap items-center justify-center gap-x-8 gap-y-3"
+          >
             {TRUST.map((t) => (
               <span
                 key={t.label}
@@ -107,23 +140,24 @@ export function Hero() {
                 {t.label}
               </span>
             ))}
-          </div>
-        </div>
+          </motion.div>
 
-        {/* language marquee */}
-        <div className="relative mt-16 overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_14%,black_86%,transparent)]">
-          <div className="lp-marquee flex whitespace-nowrap">
-            {[...LANGS, ...LANGS].map((l, i) => (
-              <span
-                key={i}
-                className="flex items-center gap-4 whitespace-nowrap pr-10 text-sm text-stone-500 transition-colors hover:text-stone-300"
-              >
-                <span className="text-[9px] text-flame-500/60">✦</span>
-                {l}
-              </span>
-            ))}
-          </div>
-        </div>
+          <motion.div variants={heroItem} className="mt-16 border-t border-white/[0.06] pt-8">
+            <div className="relative overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_14%,black_86%,transparent)]">
+              <div className="animate-marquee flex w-max whitespace-nowrap">
+                {[...LANGS, ...LANGS].map((l, i) => (
+                  <span
+                    key={i}
+                    className="flex items-center gap-4 whitespace-nowrap pr-10 text-sm text-stone-500 transition-colors hover:text-stone-300"
+                  >
+                    <span className="text-[9px] text-flame-500/60">✦</span>
+                    {l}
+                  </span>
+                ))}
+              </div>
+            </div>
+          </motion.div>
+        </motion.div>
       </div>
     </section>
   );

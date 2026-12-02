@@ -14,7 +14,7 @@ import {
   WandSparkles,
 } from "lucide-react";
 import { cn } from "./cn";
-import { EASE } from "./Reveal";
+import { EASE, inViewOpts } from "./Reveal";
 
 type Chapter = {
   n: string;
@@ -117,6 +117,9 @@ export function EditorMock() {
   const [active, setActive] = useState(3);
   const [playing, setPlaying] = useState(false);
   const [t, setT] = useState(754); // 12:34, mid-chapter
+  // Hoisted viewport options — inViewOpts reads context, so it can't live
+  // inside the SLIDERS.map callback below.
+  const sliderViewport = inViewOpts({ margin: "-60px" });
 
   useEffect(() => {
     if (!playing) return;
@@ -321,7 +324,8 @@ export function EditorMock() {
                   <motion.div
                     className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-flame-600 to-flame-300"
                     initial={{ width: 0 }}
-                    style={{ width: `${s.pct}%` }}
+                    whileInView={{ width: `${s.pct}%` }}
+                    viewport={sliderViewport}
                     transition={{ duration: 1.2, delay: 0.25 + i * 0.12, ease: EASE }}
                   >
                     <span className="absolute right-0 top-1/2 h-3 w-3 -translate-y-1/2 rounded-full bg-white shadow-[0_0_10px_rgba(255,190,130,0.8)]" />
