@@ -32,7 +32,8 @@ export interface RowActions {
 
 interface Props {
   p: Paragraph;
-  index: number;
+  /** Speech-paragraph number (pauses have none, to match the done/total counts). */
+  no: number | null;
   chapter: { voice_id: string | null; voice_name: string | null } | null;
   project: Project;
   current: boolean;
@@ -97,7 +98,7 @@ function caretTop(el: HTMLTextAreaElement, pos: number): number {
   return top;
 }
 
-function ParagraphRowInner({ p, index, chapter, project, current, playback, focusRequest, actions, selected = false, onToggle }: Props) {
+function ParagraphRowInner({ p, no, chapter, project, current, playback, focusRequest, actions, selected = false, onToggle }: Props) {
   const [dirty, setDirty] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
   const ta = useRef<HTMLTextAreaElement>(null);
@@ -368,13 +369,13 @@ function ParagraphRowInner({ p, index, chapter, project, current, playback, focu
       } ${kind === "error" ? "paper:bg-red-950 paper:border-red-900" : ""}`}
     >
       <div className={`flex flex-col items-center gap-1 ${pause ? "self-center" : "self-start pt-[7px]"}`}>
-        <div className={`text-xs tabular-nums leading-none ${current ? "text-purple-300" : "text-neutral-500"}`}>{index + 1}</div>
+        <div className={`text-xs tabular-nums leading-none ${current ? "text-purple-300" : "text-neutral-500"}`}>{no ?? ""}</div>
         {onToggle && (
           <input
             type="checkbox"
             checked={selected}
             onChange={() => onToggle(p.id)}
-            aria-label={`Select paragraph ${index + 1}`}
+            aria-label={no ? `Select paragraph ${no}` : "Select pause"}
             title="Select"
             className={`h-3.5 w-3.5 cursor-pointer appearance-none rounded-[3px] border border-neutral-500 transition-opacity ${selected ? "border-accent bg-accent opacity-100" : "bg-transparent opacity-0 group-hover:opacity-100"}`}
           />

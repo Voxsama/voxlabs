@@ -141,8 +141,17 @@ export function Studio({ projectId }: { projectId: string }) {
     return paragraphs.filter((p) => plainText(p.text).toLowerCase().includes(q) || (p.note ?? "").toLowerCase().includes(q));
   }, [paragraphs, search]);
   const selectedCount = useMemo(() => visible.filter((p) => selected.has(p.id)).length, [visible, selected]);
-  // True position of each paragraph, so the row badge keeps its number while a search filters the list.
-  const indexById = useMemo(() => new Map(paragraphs.map((p, i) => [p.id, i])), [paragraphs]);
+  // Number of each row among *speech* paragraphs only (pauses and empty rows get no number), so
+  // the gutter always agrees with the done/total and chapter counts, which exclude pause rows.
+  // Same predicate as `speakable`. Computed from the full list so a search filter doesn't renumber.
+  const paraNoById = useMemo(() => {
+    const m = new Map<string, number | null>();
+    let n = 0;
+    for (const p of paragraphs) {
+      m.set(p.id, p.text.trim() && !isPauseOnly(p.text) ? ++n : null);
+    }
+    return m;
+  }, [paragraphs]);
 
   // ---- actions
   const actions: RowActions = useMemo(
@@ -484,11 +493,11 @@ export function Studio({ projectId }: { projectId: string }) {
             )}
             <div className="min-h-0 flex-1 overflow-auto px-6 pt-1.5 pb-6 paper:pt-4" lang={project.language}>
               <div className="editor-col">
-                {visible.map((p, i) => (
+                {visible.map((p) => (
                   <ParagraphRow
                     key={p.id}
                     p={p}
-                    index={indexById.get(p.id) ?? i}
+                    no={paraNoById.get(p.id) ?? null}
                     chapter={chapterVoice}
                     project={project}
                     current={current === p.id}
