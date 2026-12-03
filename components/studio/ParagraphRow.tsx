@@ -5,7 +5,7 @@ import { Modal, showPrompt } from "@/components/ui";
 import { api } from "@/lib/api";
 import { BROKEN_PASTE_MESSAGE, readPaste } from "@/lib/clipboard";
 import { effectiveSettings, isStale } from "@/lib/settings";
-import { breakDurations, breakTag, formatMs, isPauseOnly, pauseDurationMs, plainText, sentenceSpan, splitIntoParagraphs } from "@/lib/text";
+import { breakDurations, breakTag, formatMs, isPauseOnly, pauseDurationMs, plainText, splitIntoParagraphs } from "@/lib/text";
 import type { AudioVersion, Paragraph, Project } from "@/lib/types";
 import { ParagraphSettingsChip } from "./GenerationSettings";
 
@@ -174,10 +174,10 @@ function ParagraphRowInner({ p, no, chapter, project, current, playback, focusRe
   };
 
   // Click inside the text to mark where playback should start: the playhead moves to the
-  // clicked word and the player pauses. Press Play (or Space) to start from there. The caret
-  // is only placed by the browser after mousedown, so the offset has to be read in onClick.
-  // Alt+click places the caret without moving the playhead, and a text selection (the user is
-  // copying) is left alone.
+  // exact clicked position and the player pauses. Press Play (or Space) to start from there.
+  // The caret is only placed by the browser after mousedown, so the offset has to be read in
+  // onClick. Alt+click places the caret without moving the playhead, and a text selection
+  // (the user is copying) is left alone.
   const onClickText = (e: React.MouseEvent<HTMLTextAreaElement>) => {
     if (e.altKey) return;
     const el = e.currentTarget;
@@ -185,8 +185,8 @@ function ParagraphRowInner({ p, no, chapter, project, current, playback, focusRe
     if (start !== el.selectionEnd) return;
     const spoken = plainText(el.value);
     const at = plainText(el.value.slice(0, start)).length;
-    // Mark the sentence the click landed in as the start point.
-    actions.seekAt(p.id, sentenceSpan(spoken, at).start, spoken.length);
+    // Mark the exact clicked position as the start point.
+    actions.seekAt(p.id, at, spoken.length);
   };
 
   const regenerate = async () => {
