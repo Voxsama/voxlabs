@@ -84,7 +84,16 @@ export const Player = forwardRef<PlayerHandle, Props>(function Player(
   useImperativeHandle(ref, () => ({
     playFrom(paragraphId: string) {
       const item = timeline.find((i) => i.paragraphId === paragraphId);
-      if (item) seekMs(item.startMs + 1, true);
+      if (!item) return;
+      const a = audio.current;
+      // A word in this line may have been marked first (click / seekAt moves the playhead there
+      // and pauses). If the playhead is already inside this paragraph, start from that mark
+      // instead of snapping back to the line's start and throwing the mark away.
+      if (a && currentItem(a.currentTime * 1000)?.paragraphId === paragraphId) {
+        if (a.paused) a.play().catch(() => {});
+      } else {
+        seekMs(item.startMs + 1, true);
+      }
     },
     seekTo(paragraphId: string) {
       const item = timeline.find((i) => i.paragraphId === paragraphId);
