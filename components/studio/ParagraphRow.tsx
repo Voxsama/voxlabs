@@ -25,8 +25,8 @@ export interface RowActions {
   playFrom: (id: string) => void;
   /** Move the player's playhead here, keeping play/pause. */
   seekTo: (id: string) => void;
-  /** Play from a character offset in the line's spoken text. Offsets exclude <break> tags. */
-  playAt: (id: string, plainOffset: number, plainTotal: number) => void;
+  /** Mark a character offset in the line's spoken text as the playback start point (pauses; press Play to start). Offsets exclude <break> tags. */
+  seekAt: (id: string, plainOffset: number, plainTotal: number) => void;
   setError: (msg: string) => void;
 }
 
@@ -172,9 +172,11 @@ function ParagraphRowInner({ p, index, chapter, project, current, playback, focu
     scheduleSave();
   };
 
-  // Click inside the text to play that sentence. The caret is only placed by the browser after
-  // mousedown, so the offset has to be read in onClick. Alt+click places the caret without
-  // moving the playhead, and a text selection (the user is copying) is left alone.
+  // Click inside the text to mark where playback should start: the playhead moves to the
+  // clicked word and the player pauses. Press Play (or Space) to start from there. The caret
+  // is only placed by the browser after mousedown, so the offset has to be read in onClick.
+  // Alt+click places the caret without moving the playhead, and a text selection (the user is
+  // copying) is left alone.
   const onClickText = (e: React.MouseEvent<HTMLTextAreaElement>) => {
     if (e.altKey) return;
     const el = e.currentTarget;
@@ -182,8 +184,8 @@ function ParagraphRowInner({ p, index, chapter, project, current, playback, focu
     if (start !== el.selectionEnd) return;
     const spoken = plainText(el.value);
     const at = plainText(el.value.slice(0, start)).length;
-    // Play the sentence the click landed in, from its beginning.
-    actions.playAt(p.id, sentenceSpan(spoken, at).start, spoken.length);
+    // Mark the sentence the click landed in as the start point.
+    actions.seekAt(p.id, sentenceSpan(spoken, at).start, spoken.length);
   };
 
   const regenerate = async () => {
@@ -427,7 +429,7 @@ function ParagraphRowInner({ p, index, chapter, project, current, playback, focu
               onKeyDown={onKeyDown}
               onPaste={onPaste}
               onClick={onClickText}
-              title="Click a sentence to play it (Alt+click to only place the caret)"
+              title="Click a word to mark where playback starts (Alt+click to only place the caret). Press Play to start."
               placeholder="Type or paste text..."
               className="block w-full resize-none overflow-hidden script bg-transparent text-neutral-100 outline-none"
             />
