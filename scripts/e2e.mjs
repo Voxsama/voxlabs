@@ -99,7 +99,8 @@ const SCRIPT = [
 const anon = await fetch(BASE + "/api/projects");
 ok(anon.status === 401, "API refuses requests without login");
 const page = await fetch(BASE + "/voices", { redirect: "manual" });
-ok(page.status === 307 && /\/login/.test(page.headers.get("location") || ""), "pages redirect to /login without login");
+const loc = new URL(page.headers.get("location") || "/", BASE);
+ok(page.status === 307 && loc.pathname === "/", "signed-out pages redirect to the overview page");
 const me0 = await (await fetch(BASE + "/api/auth/me")).json();
 const ADMIN = { username: process.env.E2E_USER || "e2e-admin", password: process.env.E2E_PASS || "e2e-password-1" };
 if (me0.needsSetup) {
